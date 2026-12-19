@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>いきもの視界カメラフィルター</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background-color: #111827;
+      color: #f9fafb;
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    header {
+      padding: 12px 16px;
+      background-color: #1f2937;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #374151;
+    }
+
+    header h1 {
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-sub {
+      background-color: #374151;
+      color: #f3f4f6;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      gap: 12px;
+    }
+
+    .viewer-container {
+      position: relative;
+      width: 100%;
+      max-width: 640px;
+      aspect-ratio: 4 / 3;
+      background-color: #000;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* iOS Safariではdisplay:noneにすると動画デコードが止まることがあるため画面外に配置 */
+    video {
+      position: fixed;
+      top: -9999px;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .status-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(17, 24, 39, 0.75);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      color: #e5e7eb;
+    }
+
+    .camera-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 12px;
+    }
+
+    .camera-overlay.hidden {
+      display: none;
+    }
+
+    .btn-primary {
+      background-color: #3b82f6;
+      color: #fff;
+      padding: 14px 24px;
+      font-size: 1rem;
+    }
+
+    .info-card {
+      width: 100%;
+      max-width: 640px;
+      background-color: #1f2937;
+      border-radius: 12px;
+      padding: 12px 16px;
+      border: 1px solid #374151;
+    }
+
+    .info-card h2 {
+      font-size: 0.95rem;
+      color: #60a5fa;
+      margin-bottom: 4px;
+    }
+
+    .info-card p {
+      font-size: 0.85rem;
+      color: #d1d5db;
+      line-height: 1.5;
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 640px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 8px 12px calc(16px + env(safe-area-inset-bottom));
+      margin: 0 auto;
+    }
+
+    .filter-btn {
+      background-color: #1f2937;
+      color: #d1d5db;
+      border: 2px solid #374151;
+      padding: 10px 4px;
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .filter-btn.active {
+      background-color: #1e3a8a;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+
+    .filter-btn span.icon {
+      font-size: 1.4rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>👁️ いきもの視界</h1>
+    <div class="header-actions">
+      <button id="switchCamBtn" class="btn-sub">🔄 切替</button>
+      <button id="modeToggleBtn" class="btn-sub">🖼️ サンプル</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="viewer-container">
+      <video id="video" playsinline webkit-playsinline autoplay muted></video>
+      <canvas id="canvas"></canvas>
+      <div id="statusBadge" class="status-badge">待機中</div>
+
+      <div id="cameraOverlay" class="camera-overlay">
+        <p id="overlayMessage">カメラを起動して、生き物たちの視界を体験しよう</p>
+        <button id="startCamBtn" class="btn-primary">📷 カメラを起動する</button>
+        <button id="useSampleBtn" class="btn-sub">サンプル映像で試す</button>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <h2 id="infoTitle">人間（通常）の視界</h2>
+      <p id="infoDesc">私たちが普段見ているフルカラーでピントの合った標準的な視界です。</p>
+    </div>
+  </main>
+
+  <div class="controls">
+    <button class="filter-btn active" data-filter="human">
+      <span class="icon">🧑</span>
+      <span>人間</span>
+    </button>
+    <button class="filter-btn" data-filter="baby">
+      <span class="icon">👶</span>
+      <span>赤ちゃん</span>
+    </button>
+    <button class="filter-btn" data-filter="dragonfly">
+      <span class="icon">🪰</span>
+      <span>トンボ</span>
+    </button>
+    <button class="filter-btn" data-filter="cat">
+      <span class="icon">🐱</span>
+      <span>猫</span>
+    </button>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    const startCamBtn = document.getElementById('startCamBtn');
+    const useSampleBtn = document.getElementById('useSampleBtn');
+    const switchCamBtn = document.getElementById('switchCamBtn');
+    const modeToggleBtn = document.getElementById('modeToggleBtn');
+    const cameraOverlay = document.getElementById('cameraOverlay');
+    const overlayMessage = document.getElementById('overlayMessage');
+    const statusBadge = document.getElementById('statusBadge');
+
+    const infoTitle = document.getElementById('infoTitle');
+    const infoDesc = document.getElementById('infoDesc');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+
+    const offCanvas = document.createElement('canvas');
+    const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+    let currentFilter = 'human';
+    let facingMode = 'environment';
+    let useSample = false;
+    let stream = null;
+    let animTime = 0;
+
+    const filterInfo = {
+      human: {
+        title: '人間（通常）の視界',
+        desc: '私たちが普段見ている、赤・緑・青の3原色を識別できるピントの合った標準的な視界です。'
+      },
+      baby: {
+        title: '赤ちゃん（新生児〜生後1ヶ月頃）の視界',
+        desc: '視力は0.01〜0.02程度で、20〜30cmほど離れた顔の輪郭がぼんやり見える程度です。色の識別も未発達でコントラストが弱く見えます。'
+      },
+      dragonfly: {
+        title: 'トンボ（複眼）の視界',
+        desc: '約1万〜3万個の「個眼」が集まった複眼を持ち、モザイク状の視界になります。解像度は低いですが、動きを捉える能力と視野の広さは抜群です。'
+      },
+      cat: {
+        title: '猫の視界',
+        desc: '人間より暗闇に強く視野も広いですが、赤色を識別できず、青と黄色を中心とした世界に見えています。視力は人間の10分の1程度です。'
+      }
+    };
+
+    async function startCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 640 },
+            height: { ideal: 480 }
+          },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+
+        useSample = false;
+        cameraOverlay.classList.add('hidden');
+        statusBadge.textContent = facingMode === 'environment' ? '📷 背面カメラ' : '📷 前面カメラ';
+        modeToggleBtn.textContent = '🖼️ サンプル';
+      } catch (err) {
+        console.error('カメラエラー:', err);
+        overlayMessage.textContent = 'カメラを起動できませんでした。HTTPS接続（ポート転送など）で開いてカメラを許可してください。';
+        statusBadge.textContent = '⚠️ カメラ未接続';
+      }
+    }
+
+    function drawSampleScene(w, h, t) {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+      skyGrad.addColorStop(0, '#38bdf8');
+      skyGrad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h * 0.65);
+
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(0, h * 0.65, w, h * 0.35);
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(w * 0.8, h * 0.2, 35, 0, Math.PI * 2);
+      ctx.fill();
+
+      const ballX = w * 0.5 + Math.sin(t * 2) * (w * 0.25);
+      const ballY = h * 0.65 - Math.abs(Math.cos(t * 3)) * 50;
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(ballX, ballY, 32, 0, Math.PI * 2);
+      ctx.fill();
+
+      const faceX = w * 0.3;
+      const faceY = h * 0.55;
+      ctx.fillStyle = '#fed7aa';
+      ctx.beginPath();
+      ctx.arc(faceX, faceY, 45, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath();
+      ctx.arc(faceX - 15, faceY - 8, 5, 0, Math.PI * 2);
+      ctx.arc(faceX + 15, faceY - 8, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(faceX, faceY + 8, 14, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+    }
+
+    function render() {
+      animTime += 0.02;
+
+      const w = canvas.width = 480;
+      const h = canvas.height = 360;
+
+      ctx.save();
+
+      if (!useSample && video.readyState >= 2 && video.videoWidth > 0) {
+        // カメラのアスペクト比を保ちつつ中央クロップして描画
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const scale = Math.max(w / vw, h / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        const dx = (w - dw) / 2;
+        const dy = (h - dh) / 2;
+
+        if (facingMode === 'user') {
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(video, dx, dy, dw, dh);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+      } else {
+        drawSampleScene(w, h, animTime);
+      }
+
+      if (currentFilter === 'baby') {
+        applyBabyFilter(w, h);
+      } else if (currentFilter === 'dragonfly') {
+        applyDragonflyFilter(w, h);
+      } else if (currentFilter === 'cat') {
+        applyCatFilter(w, h);
+      }
+
+      ctx.restore();
+      requestAnimationFrame(render);
+    }
+
+    // iOS Safari対応：縮小・拡大補間による強いぼかし＋低彩度・低コントラスト処理
+    function applyBabyFilter(w, h) {
+      const smallW = 24;
+      const smallH = 18;
+      offCanvas.width = smallW;
+      offCanvas.height = smallH;
+
+      offCtx.imageSmoothingEnabled = true;
+      offCtx.drawImage(canvas, 0, 0, smallW, smallH);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(offCanvas, 0, 0, w, h);
+
+      // 彩度とコントラストを落として白っぽくかすませる
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const data = imageData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
+        data[i] = (data[i] * 0.35 + avg * 0.65) * 0.75 + 55;
+        data[i + 1] = (data[i + 1] * 0.35 + avg * 0.65) * 0.75 + 55;
+        data[i + 2] = (data[i + 2] * 0.35 + avg * 0.65) * 0.75 + 55;
+      }
+      ctx.putImageData(imageData, 0, 0);
+    }
+
+    function applyDragonflyFilter(w, h) {
+      const cols = 36;
+      const rows = 27;
+      offCanvas.width = cols;
+      offCanvas.height = rows;
+      offCtx.drawImage(canvas, 0, 0, cols, rows);
+      const imgData = offCtx.getImageData(0, 0, cols, rows).data;
+
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(0, 0, w, h);
+
+      const cellW = w / cols;
+      const cellH = h / rows;
+      const radius = Math.min(cellW, cellH) * 0.48;
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const idx = (y * cols + x) * 4;
+          const r = imgData[idx];
+          const g = imgData[idx + 1];
+          const b = imgData[idx + 2];
+
+          const offsetX = (y % 2 === 1) ? cellW * 0.5 : 0;
+          const cx = x * cellW + cellW * 0.5 + offsetX;
+          const cy = y * cellH + cellH * 0.5;
+
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function applyCatFilter(w, h) {
+      // iOS Safari対応の軽度ぼかし
+      const smallW = 160;
+      const smallH = 120;
+      offCanvas.width = smallW;
+      offCanvas.height = smallH;
+      offCtx.imageSmoothingEnabled = true;
+      offCtx.drawImage(canvas, 0, 0, smallW, smallH);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(offCanvas, 0, 0, w, h);
+
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const data = imageData.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+
+        const newR = (r * 0.35 + g * 0.65) * 1.15;
+        const newG = (r * 0.25 + g * 0.70 + b * 0.05) * 1.15;
+        const newB = b * 1.25;
+
+        data[i] = Math.min(255, newR);
+        data[i + 1] = Math.min(255, newG);
+        data[i + 2] = Math.min(255, newB);
+      }
+
+      ctx.putImageData(imageData, 0, 0);
+    }
+
+    startCamBtn.addEventListener('click', startCamera);
+
+    useSampleBtn.addEventListener('click', () => {
+      useSample = true;
+      cameraOverlay.classList.add('hidden');
+      statusBadge.textContent = '🖼️ サンプル表示';
+      modeToggleBtn.textContent = '📷 カメラ';
+    });
+
+    switchCamBtn.addEventListener('click', () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      if (!useSample) {
+        startCamera();
+      }
+    });
+
+    modeToggleBtn.addEventListener('click', () => {
+      if (useSample) {
+        startCamera();
+      } else {
+        useSample = true;
+        cameraOverlay.classList.add('hidden');
+        statusBadge.textContent = '🖼️ サンプル表示';
+        modeToggleBtn.textContent = '📷 カメラ';
+      }
+    });
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+
+        infoTitle.textContent = filterInfo[currentFilter].title;
+        infoDesc.textContent = filterInfo[currentFilter].desc;
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
