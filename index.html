@@ -1,1146 +1,1150 @@
 <!DOCTYPE html>
 <html lang="ja">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>いきもの視界カメラフィルター</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            -webkit-tap-highlight-color: transparent;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="いきもの視界" />
+  <title>いきもの視界カメラフィルター</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
-            background-color: #0f172a;
-            color: #f8fafc;
-            display: flex;
-            flex-direction: column;
-            height: 100dvh;
-            overflow: hidden;
-        }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      overflow: hidden;
+    }
 
-        header {
-            padding: 10px 14px;
-            background-color: #1e293b;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #334155;
-            flex-shrink: 0;
-        }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
 
-        header h1 {
-            font-size: 0.95rem;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
+    header {
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      background-color: #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+      flex-shrink: 0;
+    }
 
-        .header-actions {
-            display: flex;
-            gap: 6px;
-        }
+    header h1 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
 
-        button {
-            cursor: pointer;
-            border: none;
-            border-radius: 8px;
-            font-weight: 600;
-            transition: background-color 0.15s, transform 0.1s;
-        }
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
 
-        button:active {
-            transform: scale(0.96);
-        }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: background-color 0.15s, transform 0.1s;
+    }
 
-        .btn-sub {
-            background-color: #334155;
-            color: #f1f5f9;
-            padding: 6px 10px;
-            font-size: 0.78rem;
-        }
+    button:active {
+      transform: scale(0.96);
+    }
 
-        .btn-accent {
-            background-color: #2563eb;
-            color: #ffffff;
-            padding: 6px 10px;
-            font-size: 0.78rem;
-        }
+    .btn-sub {
+      background-color: #334155;
+      color: #f1f5f9;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+    }
 
-        main {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 10px 12px 6px;
-            gap: 8px;
-            min-height: 0;
-        }
+    .btn-accent {
+      background-color: #2563eb;
+      color: #ffffff;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+    }
 
-        .viewer-container {
-            position: relative;
-            width: 100%;
-            max-width: 600px;
-            flex: 1;
-            min-height: 180px;
-            background-color: #000;
-            border-radius: 14px;
-            overflow: hidden;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
-        }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 12px 6px;
+      gap: 8px;
+      min-height: 0;
+    }
 
-        canvas {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
+    .viewer-container {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      flex: 1;
+      min-height: 140px;
+      background-color: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
 
-        video {
-            position: fixed;
-            top: -9999px;
-            left: -9999px;
-            width: 1px;
-            height: 1px;
-            opacity: 0;
-            pointer-events: none;
-        }
+    canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
 
-        .status-badge {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            background: rgba(15, 23, 42, 0.75);
-            -webkit-backdrop-filter: blur(4px);
-            backdrop-filter: blur(4px);
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 0.72rem;
-            color: #e2e8f0;
-            pointer-events: none;
-        }
+    video {
+      position: fixed;
+      top: -9999px;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
 
-        .camera-overlay {
-            position: absolute;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.9);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 20px;
-            gap: 12px;
-            z-index: 10;
-        }
+    .status-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.75);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      color: #e2e8f0;
+      pointer-events: none;
+    }
 
-        .camera-overlay.hidden {
-            display: none;
-        }
+    .camera-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 12px;
+      z-index: 10;
+    }
 
-        .btn-primary {
-            background-color: #3b82f6;
-            color: #fff;
-            padding: 12px 22px;
-            font-size: 0.95rem;
-        }
+    .camera-overlay.hidden {
+      display: none;
+    }
 
-        .info-card {
-            width: 100%;
-            max-width: 600px;
-            background-color: #1e293b;
-            border-radius: 10px;
-            padding: 8px 12px;
-            border: 1px solid #334155;
-            flex-shrink: 0;
-        }
+    .btn-primary {
+      background-color: #3b82f6;
+      color: #fff;
+      padding: 12px 22px;
+      font-size: 0.95rem;
+    }
 
-        .info-card h2 {
-            font-size: 0.85rem;
-            color: #60a5fa;
-            margin-bottom: 2px;
-        }
+    .info-card {
+      width: 100%;
+      max-width: 600px;
+      background-color: #1e293b;
+      border-radius: 10px;
+      padding: 8px 12px;
+      border: 1px solid #334155;
+      flex-shrink: 0;
+    }
 
-        .info-card p {
-            font-size: 0.76rem;
-            color: #cbd5e1;
-            line-height: 1.4;
-        }
+    .info-card h2 {
+      font-size: 0.85rem;
+      color: #60a5fa;
+      margin-bottom: 2px;
+    }
 
-        /* 下部コントロールエリア */
-        .bottom-panel {
-            width: 100%;
-            max-width: 600px;
-            margin: 0 auto;
-            padding: 6px 12px calc(12px + env(safe-area-inset-bottom));
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            background-color: #0f172a;
-            flex-shrink: 0;
-        }
+    .info-card p {
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
 
-        /* スライダーエリア */
-        .slider-box {
-            background-color: #1e293b;
-            border: 1px solid #334155;
-            border-radius: 10px;
-            padding: 8px 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
+    /* 下部コントロールエリア */
+    .bottom-panel {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 6px 12px calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background-color: #0f172a;
+      flex-shrink: 0;
+    }
 
-        .slider-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.75rem;
-        }
+    /* スライダーエリア */
+    .slider-box {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
 
-        .slider-title {
-            color: #94a3b8;
-            font-weight: 600;
-        }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+    }
 
-        .slider-stage {
-            color: #38bdf8;
-            font-weight: 700;
-        }
+    .slider-title {
+      color: #94a3b8;
+      font-weight: 600;
+    }
 
-        input[type="range"] {
-            width: 100%;
-            accent-color: #3b82f6;
-            height: 22px;
-            cursor: pointer;
-        }
+    .slider-stage {
+      color: #38bdf8;
+      font-weight: 700;
+    }
 
-        .slider-labels {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.68rem;
-            color: #64748b;
-        }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #3b82f6;
+      height: 20px;
+      cursor: pointer;
+    }
 
-        /* 分類（類）タブ */
-        .category-tabs {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 4px;
-            background-color: #1e293b;
-            padding: 4px;
-            border-radius: 10px;
-        }
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.66rem;
+      color: #64748b;
+    }
 
-        .cat-btn {
-            background: transparent;
-            color: #94a3b8;
-            padding: 7px 2px;
-            font-size: 0.72rem;
-            border-radius: 7px;
-            white-space: nowrap;
-        }
+    /* 分類（類）タブ */
+    .category-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background-color: #1e293b;
+      padding: 4px;
+      border-radius: 10px;
+    }
 
-        .cat-btn.active {
-            background-color: #3b82f6;
-            color: #ffffff;
-        }
+    .cat-btn {
+      background: transparent;
+      color: #94a3b8;
+      padding: 6px 2px;
+      font-size: 0.72rem;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
 
-        /* 生き物選択ボタン */
-        .animal-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-        }
+    .cat-btn.active {
+      background-color: #3b82f6;
+      color: #ffffff;
+    }
 
-        .animal-btn {
-            background-color: #1e293b;
-            color: #cbd5e1;
-            border: 2px solid #334155;
-            padding: 8px 4px;
-            font-size: 0.8rem;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 2px;
-        }
+    /* 生き物選択ボタン */
+    .animal-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
 
-        .animal-btn.active {
-            background-color: #1e3a8a;
-            border-color: #3b82f6;
-            color: #ffffff;
-        }
+    .animal-btn {
+      background-color: #1e293b;
+      color: #cbd5e1;
+      border: 2px solid #334155;
+      padding: 6px 4px;
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
 
-        .animal-btn span.icon {
-            font-size: 1.3rem;
-        }
+    .animal-btn.active {
+      background-color: #1e3a8a;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
 
-        /* 全画面モード（UI非表示） */
-        body.fullscreen-mode header,
-        body.fullscreen-mode .info-card,
-        body.fullscreen-mode .bottom-panel,
-        body.fullscreen-mode .status-badge {
-            display: none !important;
-        }
+    .animal-btn span.icon {
+      font-size: 1.2rem;
+    }
 
-        body.fullscreen-mode main {
-            padding: 0;
-        }
+    /* スマホ横向き（通常モード時）のレイアウト調整 */
+    @media (orientation: landscape) and (max-height: 500px) {
+      body:not(.fullscreen-mode) {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      body:not(.fullscreen-mode) header {
+        width: 100%;
+        padding: 6px 14px;
+      }
+      body:not(.fullscreen-mode) main {
+        width: 52%;
+        height: calc(100dvh - 44px);
+        padding: 8px;
+      }
+      body:not(.fullscreen-mode) .info-card {
+        display: none;
+      }
+      body:not(.fullscreen-mode) .bottom-panel {
+        width: 48%;
+        height: calc(100dvh - 44px);
+        justify-content: center;
+        padding: 8px 12px 8px 0;
+      }
+    }
 
-        body.fullscreen-mode .viewer-container {
-            max-width: 100%;
-            width: 100vw;
-            height: 100dvh;
-            border-radius: 0;
-        }
-    </style>
+    /* 全画面モード（縦・横ともにビューポート枠いっぱいに固定） */
+    body.fullscreen-mode {
+      padding: 0;
+    }
+
+    body.fullscreen-mode header,
+    body.fullscreen-mode .info-card,
+    body.fullscreen-mode .bottom-panel,
+    body.fullscreen-mode .status-badge {
+      display: none !important;
+    }
+
+    body.fullscreen-mode main {
+      padding: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    body.fullscreen-mode .viewer-container {
+      position: fixed;
+      inset: 0;
+      max-width: none;
+      width: 100vw;
+      height: 100dvh;
+      border-radius: 0;
+      z-index: 9999;
+    }
+  </style>
 </head>
-
 <body>
 
-    <header>
-        <h1>👁️ いきもの視界</h1>
-        <div class="header-actions">
-            <button id="switchCamBtn" class="btn-sub">🔄 カメラ切替</button>
-            <button id="modeToggleBtn" class="btn-sub">🖼️ サンプル</button>
-            <button id="fullscreenBtn" class="btn-accent">⛶ 全画面</button>
-        </div>
-    </header>
+  <header>
+    <h1>👁️ いきもの視界</h1>
+    <div class="header-actions">
+      <button id="switchCamBtn" class="btn-sub">🔄 カメラ切替</button>
+      <button id="modeToggleBtn" class="btn-sub">🖼️ サンプル</button>
+      <button id="fullscreenBtn" class="btn-accent">⛶ 全画面</button>
+    </div>
+  </header>
 
-    <main>
-        <div id="viewerContainer" class="viewer-container">
-            <video id="video" playsinline webkit-playsinline autoplay muted></video>
-            <canvas id="canvas"></canvas>
-            <div id="statusBadge" class="status-badge">待機中</div>
+  <main>
+    <div id="viewerContainer" class="viewer-container">
+      <video id="video" playsinline webkit-playsinline autoplay muted></video>
+      <canvas id="canvas"></canvas>
+      <div id="statusBadge" class="status-badge">待機中</div>
 
-            <div id="cameraOverlay" class="camera-overlay">
-                <p id="overlayMessage">カメラを起動して、生き物たちの視界を体験しよう</p>
-                <button id="startCamBtn" class="btn-primary">📷 カメラを起動する</button>
-                <button id="useSampleBtn" class="btn-sub">サンプル映像で試す</button>
-            </div>
-        </div>
-
-        <div class="info-card">
-            <h2 id="infoTitle">人間（大人）の視界</h2>
-            <p id="infoDesc">赤・緑・青の3原色を識別できる、ピントの合った標準的な視界です。</p>
-        </div>
-    </main>
-
-    <div class="bottom-panel">
-        <div class="slider-box">
-            <div class="slider-header">
-                <span id="sliderTitle" class="slider-title">成長・月齢スライダー</span>
-                <span id="sliderStage" class="slider-stage">大人（標準）</span>
-            </div>
-            <input type="range" id="growthSlider" min="0" max="100" value="100" />
-            <div class="slider-labels">
-                <span id="sliderMinLabel">新生児</span>
-                <span id="sliderMaxLabel">大人</span>
-            </div>
-        </div>
-
-        <div class="category-tabs" id="categoryTabs">
-            <button class="cat-btn active" data-cat="mammal">🐾 哺乳類</button>
-            <button class="cat-btn" data-cat="bird_rep">🦅 鳥・爬・両</button>
-            <button class="cat-btn" data-cat="fish">🐟 魚類</button>
-            <button class="cat-btn" data-cat="arthropod">🦋 虫・甲殻</button>
-        </div>
-
-        <div class="animal-grid" id="animalGrid"></div>
+      <div id="cameraOverlay" class="camera-overlay">
+        <p id="overlayMessage">カメラを起動して、生き物たちの視界を体験しよう</p>
+        <button id="startCamBtn" class="btn-primary">📷 カメラを起動する</button>
+        <button id="useSampleBtn" class="btn-sub">サンプル映像で試す</button>
+      </div>
     </div>
 
-    <script>
-        const video = document.getElementById('video');
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        const viewerContainer = document.getElementById('viewerContainer');
-
-        const startCamBtn = document.getElementById('startCamBtn');
-        const useSampleBtn = document.getElementById('useSampleBtn');
-        const switchCamBtn = document.getElementById('switchCamBtn');
-        const modeToggleBtn = document.getElementById('modeToggleBtn');
-        const fullscreenBtn = document.getElementById('fullscreenBtn');
-        const cameraOverlay = document.getElementById('cameraOverlay');
-        const overlayMessage = document.getElementById('overlayMessage');
-        const statusBadge = document.getElementById('statusBadge');
-
-        const infoTitle = document.getElementById('infoTitle');
-        const infoDesc = document.getElementById('infoDesc');
-        const sliderTitle = document.getElementById('sliderTitle');
-        const sliderStage = document.getElementById('sliderStage');
-        const growthSlider = document.getElementById('growthSlider');
-        const sliderMinLabel = document.getElementById('sliderMinLabel');
-        const sliderMaxLabel = document.getElementById('sliderMaxLabel');
-        const categoryTabs = document.getElementById('categoryTabs');
-        const animalGrid = document.getElementById('animalGrid');
-
-        const offCanvas = document.createElement('canvas');
-        const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
-
-        const prevCanvas = document.createElement('canvas');
-        const prevCtx = prevCanvas.getContext('2d', { willReadFrequently: true });
-
-        let currentCategory = 'mammal';
-        let currentAnimal = 'human';
-        let sliderVal = 100;
-        let facingMode = 'environment';
-        let useSample = false;
-        let stream = null;
-        let animTime = 0;
-
-        let lightX = 0.5;
-        let lightY = 0.45;
-
-        const animalsData = {
-            // 哺乳類
-            human: {
-                cat: 'mammal',
-                name: '人間',
-                icon: '🧑',
-                sliderTitle: '成長・月齢スライダー',
-                minLabel: '新生児（0ヶ月）',
-                maxLabel: '大人（1歳〜）',
-                defaultVal: 100,
-                getStageText: (v) => {
-                    if (v < 25) return '新生児（視力0.02・ぼんやり）';
-                    if (v < 55) return '生後3〜4ヶ月（色が見え始める）';
-                    if (v < 85) return '生後6〜8ヶ月（輪郭・立体感発達）';
-                    return '大人（標準フルカラー）';
-                },
-                title: '人間（赤ちゃん → 大人の視界変化）',
-                desc: '生まれたばかりの赤ちゃんは視力が0.01〜0.02程度で輪郭がぼんやり見えるだけですが、生後数ヶ月かけて色彩とピントが鮮明になっていきます。'
-            },
-            cat: {
-                cat: 'mammal',
-                name: '猫',
-                icon: '🐱',
-                sliderTitle: '月齢スライダー',
-                minLabel: '子猫（開眼直後）',
-                maxLabel: '成猫（2色覚・暗所）',
-                defaultVal: 85,
-                getStageText: (v) => v < 35 ? '子猫（生後2週間・ピント未発達）' : '成猫（青と黄色の世界・暗闇に強い）',
-                title: '猫の視界',
-                desc: '生後間もない子猫は霧がかかった視界ですが、成猫になると暗闇でもわずかな光を増幅し、青と黄色を中心とした広い視野を持ちます。'
-            },
-            bat: {
-                cat: 'mammal',
-                name: 'コウモリ',
-                icon: '🦇',
-                sliderTitle: 'エコーロケーション感度',
-                minLabel: '薄暗い視覚のみ',
-                maxLabel: '超音波ソナー全開',
-                defaultVal: 85,
-                getStageText: (v) => v < 30 ? '視覚のみ（視力弱め）' : `反響定位ソナー（感度 ${v}%）`,
-                title: 'コウモリ（超音波エコーロケーション）',
-                desc: '暗闇の中で超音波を発し、物体に跳ね返る音から周囲の立体的な輪郭を「音で視る」反響定位の視界イメージです。'
-            },
-
-            // 鳥・爬虫・両生
-            hawk: {
-                cat: 'bird_rep',
-                name: 'タカ（鳥）',
-                icon: '🦅',
-                sliderTitle: '成長・紫外線（UV）視覚',
-                minLabel: 'ヒナ（巣立ち前）',
-                maxLabel: '成鳥（UV＆超解像）',
-                defaultVal: 85,
-                getStageText: (v) => v < 30 ? 'ヒナ（ぼやけた視界）' : '成鳥（4色型色覚・UV強調）',
-                title: 'タカ・鳥類（紫外線＋超解像視界）',
-                desc: '人間の4〜8倍の視力に加え、人間には見えない紫外線（UV）を感知する4色型色覚を持ち、獲物の痕跡や花が蛍光色に輝いて見えます。'
-            },
-            snake: {
-                cat: 'bird_rep',
-                name: 'ヘビ',
-                icon: '🐍',
-                sliderTitle: 'ピット器官（赤外線センサー）',
-                minLabel: '昼間の通常視覚',
-                maxLabel: '赤外線サーモ全開',
-                defaultVal: 85,
-                getStageText: (v) => v < 25 ? '通常視覚（昼間）' : `ピット器官（熱感知 ${v}%）`,
-                title: 'ヘビ（ピット器官・赤外線視界）',
-                desc: '目の前（鼻孔の近く）にあるピット器官で獲物の体温（赤外線）を感知し、暗闇でもサーモグラフィのように熱源を捉えます。'
-            },
-            frog: {
-                cat: 'bird_rep',
-                name: 'カエル',
-                icon: '🐸',
-                sliderTitle: '変態スライダー',
-                minLabel: 'オタマジャクシ',
-                maxLabel: 'カエル（動体特化）',
-                defaultVal: 85,
-                getStageText: (v) => v < 40 ? 'オタマジャクシ（水中・ぼんやり）' : '成体（動いた物体だけ浮かび上がる）',
-                title: 'カエル（オタマジャクシ → 動体検知特化）',
-                desc: 'オタマジャクシからカエルへ変態すると、止まっている背景は暗く見え、動いた虫（カメラや被写体の動き）だけが明るく浮かび上がります。'
-            },
-
-            // 魚類
-            foureyes: {
-                cat: 'fish',
-                name: 'ヨツメウオ',
-                icon: '🐟',
-                sliderTitle: '成長（上下2分割瞳孔）',
-                minLabel: '稚魚（1つの視界）',
-                maxLabel: '成魚（空中＋水中同時）',
-                defaultVal: 85,
-                getStageText: (v) => v < 30 ? '稚魚（標準視界）' : '成魚（上半分：空中 / 下半分：水中）',
-                title: 'ヨツメウオ（水面の上下同時視界）',
-                desc: '瞳孔が上下2つに分かれており、水面から目を半分出して泳ぎながら、上の瞳で空中の虫を、下の瞳で水中の天敵を同時に見ます。'
-            },
-            flounder: {
-                cat: 'fish',
-                name: 'ヒラメ',
-                icon: '🐠',
-                sliderTitle: '変態（目の移動スライダー）',
-                minLabel: '稚魚（左右に目）',
-                maxLabel: '成魚（片側に目が集合）',
-                defaultVal: 80,
-                getStageText: (v) => v < 25 ? '稚魚（左右独立した二重視界）' : v < 75 ? '変態中（片方の目が頭を移動中）' : '成魚（両目が揃い真上を監視）',
-                title: 'ヒラメ（成長で片側に目が移動する視界）',
-                desc: '稚魚は普通の魚と同じく左右に目がありますが、成長すると片方の目が頭を乗り越えて反対側へ移動し、海底から真上を見る視界に変わります。'
-            },
-            anglerfish: {
-                cat: 'fish',
-                name: 'アンコウ',
-                icon: '🏮',
-                sliderTitle: '生息水深（浅海 → 深海）',
-                minLabel: '浅海（稚魚期）',
-                maxLabel: '水深1000m（発光ルアー）',
-                defaultVal: 85,
-                getStageText: (v) => v < 30 ? '浅海（青い光が届く海）' : '深海（暗闇＋青白い発光器のみ）',
-                title: 'チョウチンアンコウ（深海の暗闇＋発光ルアー）',
-                desc: '太陽光の届かない深海で、頭から伸びる発光器の青白い光に照らされた狭い範囲だけを捉えます。（画面タッチで光の位置を動かせます）'
-            },
-
-            // 虫・甲殻類
-            dragonfly: {
-                cat: 'arthropod',
-                name: 'トンボ',
-                icon: '🪰',
-                sliderTitle: '羽化スライダー',
-                minLabel: 'ヤゴ（水中幼虫）',
-                maxLabel: '成虫（巨大ハニカム複眼）',
-                defaultVal: 85,
-                getStageText: (v) => v < 40 ? 'ヤゴ（水中の小さな複眼）' : '成虫（約2万個の個眼・広視野）',
-                title: 'トンボ（ヤゴ → 成虫の複眼）',
-                desc: '水中で暮らすヤゴから羽化して成虫になると、頭全体を占める巨大な複眼になり、モザイク状ながら360度近い圧倒的な動体視力を得ます。'
-            },
-            mantis: {
-                cat: 'arthropod',
-                name: 'シャコ',
-                icon: '🦐',
-                sliderTitle: '成長（16原色・偏光視覚）',
-                minLabel: '幼生（単色プランクトン）',
-                maxLabel: '成体（16原色フルスペック）',
-                defaultVal: 85,
-                getStageText: (v) => v < 30 ? '幼生（ほぼモノクロ視界）' : `成体（16原色＆偏光視覚 ${v}%）`,
-                title: 'モンハナシャコ（16原色・偏光視界）',
-                desc: '人間の3原色を遥かに超える12〜16種類の光受容体と偏光視覚を持ち、日常の風景が鮮烈なネオンカラーに分解されて見えます。'
-            }
-        };
-
-        async function startCamera() {
-            if (stream) {
-                stream.getTracks().forEach(track => track.stop());
-            }
-
-            try {
-                stream = await navigator.mediaDevices.getUserMedia({
-                    video: {
-                        facingMode: { ideal: facingMode },
-                        width: { ideal: 640 },
-                        height: { ideal: 480 }
-                    },
-                    audio: false
-                });
-                video.srcObject = stream;
-                await video.play();
-
-                useSample = false;
-                cameraOverlay.classList.add('hidden');
-                statusBadge.textContent = facingMode === 'environment' ? '📷 背面カメラ' : '📷 前面カメラ';
-                modeToggleBtn.textContent = '🖼️ サンプル';
-            } catch (err) {
-                console.error('カメラエラー:', err);
-                overlayMessage.textContent = 'カメラを起動できませんでした。HTTPS環境で開いてカメラを許可してください。';
-                statusBadge.textContent = '⚠️ カメラ未接続';
-            }
-        }
-
-        function drawSampleScene(w, h, t) {
-            const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
-            skyGrad.addColorStop(0, '#38bdf8');
-            skyGrad.addColorStop(1, '#bae6fd');
-            ctx.fillStyle = skyGrad;
-            ctx.fillRect(0, 0, w, h * 0.65);
-
-            ctx.fillStyle = '#4ade80';
-            ctx.fillRect(0, h * 0.65, w, h * 0.35);
-
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath();
-            ctx.arc(w * 0.8, h * 0.2, 30, 0, Math.PI * 2);
-            ctx.fill();
-
-            const ballX = w * 0.5 + Math.sin(t * 2.5) * (w * 0.28);
-            const ballY = h * 0.65 - Math.abs(Math.cos(t * 3.5)) * 45;
-            ctx.fillStyle = '#ef4444';
-            ctx.beginPath();
-            ctx.arc(ballX, ballY, 26, 0, Math.PI * 2);
-            ctx.fill();
-
-            const faceX = w * 0.28;
-            const faceY = h * 0.55;
-            ctx.fillStyle = '#fed7aa';
-            ctx.beginPath();
-            ctx.arc(faceX, faceY, 36, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#1f2937';
-            ctx.beginPath();
-            ctx.arc(faceX - 12, faceY - 6, 4, 0, Math.PI * 2);
-            ctx.arc(faceX + 12, faceY - 6, 4, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.strokeStyle = '#dc2626';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(faceX, faceY + 6, 11, 0.1 * Math.PI, 0.9 * Math.PI);
-            ctx.stroke();
-        }
-
-        function applyFastBlur(w, h, factor) {
-            if (factor <= 1) return;
-            const sw = Math.max(8, Math.floor(w / factor));
-            const sh = Math.max(6, Math.floor(h / factor));
-            offCanvas.width = sw;
-            offCanvas.height = sh;
-            offCtx.imageSmoothingEnabled = true;
-            offCtx.drawImage(canvas, 0, 0, sw, sh);
-
-            ctx.imageSmoothingEnabled = true;
-            ctx.drawImage(offCanvas, 0, 0, w, h);
-        }
-
-        function render() {
-            animTime += 0.02;
-
-            const w = canvas.width = 400;
-            const h = canvas.height = 300;
-
-            ctx.save();
-
-            if (!useSample && video.readyState >= 2 && video.videoWidth > 0) {
-                const vw = video.videoWidth;
-                const vh = video.videoHeight;
-                const scale = Math.max(w / vw, h / vh);
-                const dw = vw * scale;
-                const dh = vh * scale;
-                const dx = (w - dw) / 2;
-                const dy = (h - dh) / 2;
-
-                if (facingMode === 'user') {
-                    ctx.translate(w, 0);
-                    ctx.scale(-1, 1);
-                }
-                ctx.drawImage(video, dx, dy, dw, dh);
-                ctx.setTransform(1, 0, 0, 1, 0, 0);
-            } else {
-                drawSampleScene(w, h, animTime);
-            }
-
-            const v = sliderVal / 100;
-
-            switch (currentAnimal) {
-                case 'human':
-                    filterHuman(w, h, v);
-                    break;
-                case 'cat':
-                    filterCat(w, h, v);
-                    break;
-                case 'bat':
-                    filterBat(w, h, v);
-                    break;
-                case 'hawk':
-                    filterHawk(w, h, v);
-                    break;
-                case 'snake':
-                    filterSnake(w, h, v);
-                    break;
-                case 'frog':
-                    filterFrog(w, h, v);
-                    break;
-                case 'foureyes':
-                    filterFourEyes(w, h, v);
-                    break;
-                case 'flounder':
-                    filterFlounder(w, h, v);
-                    break;
-                case 'anglerfish':
-                    filterAnglerfish(w, h, v);
-                    break;
-                case 'dragonfly':
-                    filterDragonfly(w, h, v);
-                    break;
-                case 'mantis':
-                    filterMantis(w, h, v);
-                    break;
-            }
-
-            if (currentAnimal !== 'frog') {
-                prevCanvas.width = w;
-                prevCanvas.height = h;
-                prevCtx.drawImage(canvas, 0, 0, w, h);
-            }
-
-            ctx.restore();
-            requestAnimationFrame(render);
-        }
-
-        // 1. 人間（新生児 0 -> 大人 1.0）
-        function filterHuman(w, h, v) {
-            if (v >= 0.98) return; // 大人は通常視界
-            const babyFactor = 1 - v; // 1.0(新生児) -> 0.0(大人)
-            applyFastBlur(w, h, 1 + babyFactor * 16);
-
-            const img = ctx.getImageData(0, 0, w, h);
-            const d = img.data;
-            const sat = 1 - babyFactor * 0.85;
-            const contrast = 1 - babyFactor * 0.35;
-            const lift = babyFactor * 50;
-
-            for (let i = 0; i < d.length; i += 4) {
-                const avg = (d[i] + d[i + 1] + d[i + 2]) / 3;
-                d[i] = (d[i] * sat + avg * (1 - sat)) * contrast + lift;
-                d[i + 1] = (d[i + 1] * sat + avg * (1 - sat)) * contrast + lift;
-                d[i + 2] = (d[i + 2] * sat + avg * (1 - sat)) * contrast + lift;
-            }
-            ctx.putImageData(img, 0, 0);
-        }
-
-        // 2. 猫
-        function filterCat(w, h, v) {
-            const blurAmt = 10 * (1 - v) + 2;
-            applyFastBlur(w, h, blurAmt);
-
-            const img = ctx.getImageData(0, 0, w, h);
-            const d = img.data;
-            const bright = 0.9 + v * 0.35;
-
-            for (let i = 0; i < d.length; i += 4) {
-                const r = d[i];
-                const g = d[i + 1];
-                const b = d[i + 2];
-                const nr = (r * 0.3 + g * 0.7) * bright;
-                const ng = (r * 0.25 + g * 0.7 + b * 0.05) * bright;
-                const nb = b * (1 + v * 0.3) * bright;
-
-                d[i] = Math.min(255, nr);
-                d[i + 1] = Math.min(255, ng);
-                d[i + 2] = Math.min(255, nb);
-            }
-            ctx.putImageData(img, 0, 0);
-        }
-
-        // 3. コウモリ
-        function filterBat(w, h, v) {
-            if (v < 0.2) {
-                applyFastBlur(w, h, 8);
-                ctx.fillStyle = `rgba(0, 0, 0, ${0.75 - v})`;
-                ctx.fillRect(0, 0, w, h);
-                return;
-            }
-
-            const img = ctx.getImageData(0, 0, w, h);
-            const d = img.data;
-            const out = ctx.createImageData(w, h);
-            const od = out.data;
-
-            const threshold = 45 - v * 30;
-            const pulse = (Math.sin(animTime * 4) + 1) * 0.5;
-
-            for (let y = 1; y < h - 1; y++) {
-                for (let x = 1; x < w - 1; x++) {
-                    const idx = (y * w + x) * 4;
-                    const idxR = (y * w + (x + 1)) * 4;
-                    const idxD = ((y + 1) * w + x) * 4;
-
-                    const lum = (d[idx] + d[idx + 1] + d[idx + 2]) / 3;
-                    const lumR = (d[idxR] + d[idxR + 1] + d[idxR + 2]) / 3;
-                    const lumD = (d[idxD] + d[idxD + 1] + d[idxD + 2]) / 3;
-
-                    const edge = Math.abs(lum - lumR) + Math.abs(lum - lumD);
-
-                    if (edge > threshold) {
-                        const intensity = Math.min(255, edge * (2 + v * 3));
-                        od[idx] = 0;
-                        od[idx + 1] = intensity * (0.7 + pulse * 0.3);
-                        od[idx + 2] = intensity;
-                        od[idx + 3] = 255;
-                    } else {
-                        od[idx] = d[idx] * (0.15 * (1 - v));
-                        od[idx + 1] = d[idx + 1] * (0.15 * (1 - v));
-                        od[idx + 2] = d[idx + 2] * (0.2 * (1 - v));
-                        od[idx + 3] = 255;
-                    }
-                }
-            }
-            ctx.putImageData(out, 0, 0);
-        }
-
-        // 4. タカ
-        function filterHawk(w, h, v) {
-            if (v < 0.3) {
-                applyFastBlur(w, h, (0.3 - v) * 35 + 1);
-                return;
-            }
-            const uv = (v - 0.3) / 0.7;
-            const img = ctx.getImageData(0, 0, w, h);
-            const d = img.data;
-
-            for (let i = 0; i < d.length; i += 4) {
-                const r = d[i];
-                const g = d[i + 1];
-                const b = d[i + 2];
-
-                const cr = (r - 128) * (1 + uv * 0.35) + 128;
-                const cg = (g - 128) * (1 + uv * 0.35) + 128;
-                const cb = (b - 128) * (1 + uv * 0.35) + 128;
-
-                const uvBoost = Math.max(0, b - g * 0.7) * uv * 1.3;
-
-                d[i] = Math.min(255, Math.max(0, cr + uvBoost * 0.9));
-                d[i + 1] = Math.min(255, Math.max(0, cg));
-                d[i + 2] = Math.min(255, Math.max(0, cb + uvBoost * 1.2));
-            }
-            ctx.putImageData(img, 0, 0);
-        }
-
-        // 5. ヘビ
-        function filterSnake(w, h, v) {
-            if (v < 0.1) return;
-            applyFastBlur(w, h, 1 + v * 2.5);
-
-            const img = ctx.getImageData(0, 0, w, h);
-            const d = img.data;
-
-            for (let i = 0; i < d.length; i += 4) {
-                const r = d[i];
-                const g = d[i + 1];
-                const b = d[i + 2];
-
-                const heat = Math.min(1, (r * 0.55 + g * 0.3 + b * 0.15) / 235);
-                let tr = 0, tg = 0, tb = 0;
-
-                if (heat < 0.25) {
-                    tr = 10; tg = 0; tb = 80 + heat * 600;
-                } else if (heat < 0.5) {
-                    tr = (heat - 0.25) * 600; tg = 20; tb = 220 - (heat - 0.25) * 400;
-                } else if (heat < 0.75) {
-                    tr = 230; tg = (heat - 0.5) * 900; tb = 20;
-                } else {
-                    tr = 255; tg = 240 + (heat - 0.75) * 60; tb = (heat - 0.75) * 1000;
-                }
-
-                d[i] = r * (1 - v) + tr * v;
-                d[i + 1] = g * (1 - v) + tg * v;
-                d[i + 2] = b * (1 - v) + tb * v;
-            }
-            ctx.putImageData(img, 0, 0);
-        }
-
-        // 6. カエル
-        function filterFrog(w, h, v) {
-            const currImg = ctx.getImageData(0, 0, w, h);
-
-            if (v < 0.35) {
-                applyFastBlur(w, h, (0.35 - v) * 20 + 2);
-                ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
-                ctx.fillRect(0, 0, w, h);
-                prevCanvas.width = w;
-                prevCanvas.height = h;
-                prevCtx.putImageData(currImg, 0, 0);
-                return;
-            }
-
-            if (prevCanvas.width !== w || prevCanvas.height !== h) {
-                prevCanvas.width = w;
-                prevCanvas.height = h;
-                prevCtx.putImageData(currImg, 0, 0);
-            }
-
-            const prevImg = prevCtx.getImageData(0, 0, w, h);
-            const cd = currImg.data;
-            const pd = prevImg.data;
-            const activeRatio = (v - 0.35) / 0.65;
-
-            for (let i = 0; i < cd.length; i += 4) {
-                const diff = Math.abs(cd[i] - pd[i]) + Math.abs(cd[i + 1] - pd[i + 1]) + Math.abs(cd[i + 2] - pd[i + 2]);
-                const motion = Math.min(1, diff / 65);
-
-                const vis = (1 - activeRatio * 0.88) + motion * activeRatio * 1.4;
-                cd[i] = Math.min(255, cd[i] * vis);
-                cd[i + 1] = Math.min(255, cd[i + 1] * vis + motion * 40 * activeRatio);
-                cd[i + 2] = Math.min(255, cd[i + 2] * vis);
-            }
-
-            ctx.putImageData(currImg, 0, 0);
-            prevCtx.putImageData(currImg, 0, 0);
-        }
-
-        // 7. ヨツメウオ
-        function filterFourEyes(w, h, v) {
-            if (v < 0.15) return;
-
-            const splitY = h * 0.5;
-            const waterH = h - splitY;
-
-            offCanvas.width = w;
-            offCanvas.height = waterH;
-            offCtx.drawImage(canvas, 0, splitY, w, waterH, 0, 0, w, waterH);
-
-            const img = offCtx.getImageData(0, 0, w, waterH);
-            const d = img.data;
-            for (let i = 0; i < d.length; i += 4) {
-                d[i] = d[i] * (1 - v * 0.55);
-                d[i + 1] = Math.min(255, d[i + 1] * (1 + v * 0.15) + v * 20);
-                d[i + 2] = Math.min(255, d[i + 2] * (1 + v * 0.35) + v * 45);
-            }
-            offCtx.putImageData(img, 0, 0);
-            ctx.drawImage(offCanvas, 0, splitY);
-
-            ctx.fillStyle = `rgba(15, 23, 42, ${v * 0.85})`;
-            ctx.fillRect(0, splitY - 3 * v, w, 6 * v);
-        }
-
-        // 8. ヒラメ
-        function filterFlounder(w, h, v) {
-            offCanvas.width = w;
-            offCanvas.height = h;
-            offCtx.drawImage(canvas, 0, 0, w, h);
-
-            const shift = (1 - v) * (w * 0.22);
-
-            ctx.clearRect(0, 0, w, h);
-            ctx.globalAlpha = 0.65;
-            ctx.drawImage(offCanvas, -shift, 0, w, h);
-            ctx.drawImage(offCanvas, shift, 0, w, h);
-            ctx.globalAlpha = 1.0;
-
-            if (v > 0.7) {
-                const adult = (v - 0.7) / 0.3;
-                ctx.fillStyle = `rgba(217, 185, 130, ${adult * 0.15})`;
-                ctx.fillRect(0, 0, w, h);
-            }
-        }
-
-        // 9. チョウチンアンコウ
-        function filterAnglerfish(w, h, v) {
-            const cx = w * lightX;
-            const cy = h * lightY;
-            const maxR = Math.max(w, h) * (1.1 - v * 0.75);
-            const minR = maxR * 0.22;
-
-            ctx.fillStyle = `rgba(2, 12, 32, ${0.35 + v * 0.62})`;
-            ctx.fillRect(0, 0, w, h);
-
-            const grad = ctx.createRadialGradient(cx, cy, minR, cx, cy, maxR);
-            grad.addColorStop(0, `rgba(125, 211, 252, ${v * 0.35})`);
-            grad.addColorStop(0.5, `rgba(14, 165, 233, ${v * 0.12})`);
-            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, w, h);
-            ctx.globalCompositeOperation = 'source-over';
-        }
-
-        // 10. トンボ
-        function filterDragonfly(w, h, v) {
-            const cols = Math.floor(16 + v * 28);
-            const rows = Math.floor(12 + v * 21);
-
-            offCanvas.width = cols;
-            offCanvas.height = rows;
-            offCtx.drawImage(canvas, 0, 0, cols, rows);
-            const imgData = offCtx.getImageData(0, 0, cols, rows).data;
-
-            ctx.fillStyle = '#05080f';
-            ctx.fillRect(0, 0, w, h);
-
-            const cellW = w / cols;
-            const cellH = h / rows;
-            const radius = Math.min(cellW, cellH) * 0.48;
-
-            for (let y = 0; y < rows; y++) {
-                for (let x = 0; x < cols; x++) {
-                    const idx = (y * cols + x) * 4;
-                    const r = imgData[idx];
-                    const g = imgData[idx + 1];
-                    const b = imgData[idx + 2];
-
-                    const offsetX = (y % 2 === 1) ? cellW * 0.5 : 0;
-                    const cx = x * cellW + cellW * 0.5 + offsetX;
-                    const cy = y * cellH + cellH * 0.5;
-
-                    ctx.fillStyle = `rgb(${r},${g},${b})`;
-                    ctx.beginPath();
-                    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            }
-        }
-
-        // 11. シャコ
-        function filterMantis(w, h, v) {
-            const img = ctx.getImageData(0, 0, w, h);
-            const d = img.data;
-
-            if (v < 0.25) {
-                const mono = (0.25 - v) / 0.25;
-                for (let i = 0; i < d.length; i += 4) {
-                    const avg = (d[i] + d[i + 1] + d[i + 2]) / 3;
-                    d[i] = d[i] * (1 - mono) + avg * mono;
-                    d[i + 1] = d[i + 1] * (1 - mono) + avg * mono;
-                    d[i + 2] = d[i + 2] * (1 - mono) + avg * mono;
-                }
-                ctx.putImageData(img, 0, 0);
-                return;
-            }
-
-            const power = (v - 0.25) / 0.75;
-            for (let i = 0; i < d.length; i += 4) {
-                const r = d[i];
-                const g = d[i + 1];
-                const b = d[i + 2];
-
-                const lum = (r * 0.3 + g * 0.59 + b * 0.11) / 255;
-                const phase = (lum * 6 + (r - b) / 128) * Math.PI;
-
-                const nr = (Math.sin(phase) * 0.5 + 0.5) * 255;
-                const ng = (Math.sin(phase + 2.09) * 0.5 + 0.5) * 255;
-                const nb = (Math.sin(phase + 4.18) * 0.5 + 0.5) * 255;
-
-                d[i] = r * (1 - power * 0.8) + nr * (power * 0.8);
-                d[i + 1] = g * (1 - power * 0.8) + ng * (power * 0.8);
-                d[i + 2] = b * (1 - power * 0.8) + nb * (power * 0.8);
-            }
-            ctx.putImageData(img, 0, 0);
-        }
-
-        function selectAnimal(animalKey) {
-            currentAnimal = animalKey;
-            const data = animalsData[animalKey];
-
-            sliderVal = data.defaultVal;
-            growthSlider.value = sliderVal;
-            sliderTitle.textContent = data.sliderTitle;
-            sliderMinLabel.textContent = data.minLabel;
-            sliderMaxLabel.textContent = data.maxLabel;
-            sliderStage.textContent = data.getStageText(sliderVal);
-
-            infoTitle.textContent = data.title;
-            infoDesc.textContent = data.desc;
-
-            renderAnimalButtons();
-        }
-
-        function renderAnimalButtons() {
-            animalGrid.innerHTML = '';
-            const keys = Object.keys(animalsData).filter(k => animalsData[k].cat === currentCategory);
-
-            animalGrid.style.gridTemplateColumns = `repeat(${keys.length}, 1fr)`;
-
-            keys.forEach(key => {
-                const item = animalsData[key];
-                const btn = document.createElement('button');
-                btn.className = 'animal-btn' + (key === currentAnimal ? ' active' : '');
-                btn.innerHTML = `<span class="icon">${item.icon}</span><span>${item.name}</span>`;
-                btn.addEventListener('click', () => selectAnimal(key));
-                animalGrid.appendChild(btn);
-            });
-        }
-
-        categoryTabs.querySelectorAll('.cat-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                categoryTabs.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                currentCategory = btn.dataset.cat;
-
-                const firstAnimalInCat = Object.keys(animalsData).find(k => animalsData[k].cat === currentCategory);
-                selectAnimal(firstAnimalInCat);
-            });
+    <div class="info-card">
+      <h2 id="infoTitle">人間（大人）の視界</h2>
+      <p id="infoDesc">赤・緑・青の3原色を識別できる、ピントの合った標準的な視界です。</p>
+    </div>
+  </main>
+
+  <div class="bottom-panel">
+    <div class="slider-box">
+      <div class="slider-header">
+        <span id="sliderTitle" class="slider-title">成長・月齢スライダー</span>
+        <span id="sliderStage" class="slider-stage">大人（標準）</span>
+      </div>
+      <input type="range" id="growthSlider" min="0" max="100" value="100" />
+      <div class="slider-labels">
+        <span id="sliderMinLabel">新生児</span>
+        <span id="sliderMaxLabel">大人</span>
+      </div>
+    </div>
+
+    <div class="category-tabs" id="categoryTabs">
+      <button class="cat-btn active" data-cat="mammal">🐾 哺乳類</button>
+      <button class="cat-btn" data-cat="bird_rep">🦅 鳥・爬・両</button>
+      <button class="cat-btn" data-cat="fish">🐟 魚類</button>
+      <button class="cat-btn" data-cat="arthropod">🦋 虫・甲殻</button>
+    </div>
+
+    <div class="animal-grid" id="animalGrid"></div>
+  </div>
+
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const viewerContainer = document.getElementById('viewerContainer');
+
+    const startCamBtn = document.getElementById('startCamBtn');
+    const useSampleBtn = document.getElementById('useSampleBtn');
+    const switchCamBtn = document.getElementById('switchCamBtn');
+    const modeToggleBtn = document.getElementById('modeToggleBtn');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const cameraOverlay = document.getElementById('cameraOverlay');
+    const overlayMessage = document.getElementById('overlayMessage');
+    const statusBadge = document.getElementById('statusBadge');
+
+    const infoTitle = document.getElementById('infoTitle');
+    const infoDesc = document.getElementById('infoDesc');
+    const sliderTitle = document.getElementById('sliderTitle');
+    const sliderStage = document.getElementById('sliderStage');
+    const growthSlider = document.getElementById('growthSlider');
+    const sliderMinLabel = document.getElementById('sliderMinLabel');
+    const sliderMaxLabel = document.getElementById('sliderMaxLabel');
+    const categoryTabs = document.getElementById('categoryTabs');
+    const animalGrid = document.getElementById('animalGrid');
+
+    const offCanvas = document.createElement('canvas');
+    const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+    const prevCanvas = document.createElement('canvas');
+    const prevCtx = prevCanvas.getContext('2d', { willReadFrequently: true });
+
+    let currentCategory = 'mammal';
+    let currentAnimal = 'human';
+    let sliderVal = 100;
+    let facingMode = 'environment';
+    let useSample = false;
+    let stream = null;
+    let animTime = 0;
+
+    let lightX = 0.5;
+    let lightY = 0.45;
+
+    const animalsData = {
+      human: {
+        cat: 'mammal',
+        name: '人間',
+        icon: '🧑',
+        sliderTitle: '成長・月齢スライダー',
+        minLabel: '新生児（0ヶ月）',
+        maxLabel: '大人（1歳〜）',
+        defaultVal: 100,
+        getStageText: (v) => {
+          if (v < 25) return '新生児（視力0.02・ぼんやり）';
+          if (v < 55) return '生後3〜4ヶ月（色が見え始める）';
+          if (v < 85) return '生後6〜8ヶ月（輪郭・立体感発達）';
+          return '大人（標準フルカラー）';
+        },
+        title: '人間（赤ちゃん → 大人の視界変化）',
+        desc: '生まれたばかりの赤ちゃんは視力が0.01〜0.02程度で輪郭がぼんやり見えるだけですが、生後数ヶ月かけて色彩とピントが鮮明になっていきます。'
+      },
+      cat: {
+        cat: 'mammal',
+        name: '猫',
+        icon: '🐱',
+        sliderTitle: '月齢スライダー',
+        minLabel: '子猫（開眼直後）',
+        maxLabel: '成猫（2色覚・暗所）',
+        defaultVal: 85,
+        getStageText: (v) => v < 35 ? '子猫（生後2週間・ピント未発達）' : '成猫（青と黄色の世界・暗闇に強い）',
+        title: '猫の視界',
+        desc: '生後間もない子猫は霧がかかった視界ですが、成猫になると暗闇でもわずかな光を増幅し、青と黄色を中心とした広い視野を持ちます。'
+      },
+      bat: {
+        cat: 'mammal',
+        name: 'コウモリ',
+        icon: '🦇',
+        sliderTitle: 'エコーロケーション感度',
+        minLabel: '薄暗い視覚のみ',
+        maxLabel: '超音波ソナー全開',
+        defaultVal: 85,
+        getStageText: (v) => v < 30 ? '視覚のみ（視力弱め）' : `反響定位ソナー（感度 ${v}%）`,
+        title: 'コウモリ（超音波エコーロケーション）',
+        desc: '暗闇の中で超音波を発し、物体に跳ね返る音から周囲の立体的な輪郭を「音で視る」反響定位の視界イメージです。'
+      },
+      hawk: {
+        cat: 'bird_rep',
+        name: 'タカ（鳥）',
+        icon: '🦅',
+        sliderTitle: '成長・紫外線（UV）視覚',
+        minLabel: 'ヒナ（巣立ち前）',
+        maxLabel: '成鳥（UV＆超解像）',
+        defaultVal: 85,
+        getStageText: (v) => v < 30 ? 'ヒナ（ぼやけた視界）' : '成鳥（4色型色覚・UV強調）',
+        title: 'タカ・鳥類（紫外線＋超解像視界）',
+        desc: '人間の4〜8倍の視力に加え、人間には見えない紫外線（UV）を感知する4色型色覚を持ち、獲物の痕跡や花が蛍光色に輝いて見えます。'
+      },
+      snake: {
+        cat: 'bird_rep',
+        name: 'ヘビ',
+        icon: '🐍',
+        sliderTitle: 'ピット器官（赤外線センサー）',
+        minLabel: '昼間の通常視覚',
+        maxLabel: '赤外線サーモ全開',
+        defaultVal: 85,
+        getStageText: (v) => v < 25 ? '通常視覚（昼間）' : `ピット器官（熱感知 ${v}%）`,
+        title: 'ヘビ（ピット器官・赤外線視界）',
+        desc: '目の前（鼻孔の近く）にあるピット器官で獲物の体温（赤外線）を感知し、暗闇でもサーモグラフィのように熱源を捉えます。'
+      },
+      frog: {
+        cat: 'bird_rep',
+        name: 'カエル',
+        icon: '🐸',
+        sliderTitle: '変態スライダー',
+        minLabel: 'オタマジャクシ',
+        maxLabel: 'カエル（動体特化）',
+        defaultVal: 85,
+        getStageText: (v) => v < 40 ? 'オタマジャクシ（水中・ぼんやり）' : '成体（動いた物体だけ浮かび上がる）',
+        title: 'カエル（オタマジャクシ → 動体検知特化）',
+        desc: 'オタマジャクシからカエルへ変態すると、止まっている背景は暗く見え、動いた虫（カメラや被写体の動き）だけが明るく浮かび上がります。'
+      },
+      foureyes: {
+        cat: 'fish',
+        name: 'ヨツメウオ',
+        icon: '🐟',
+        sliderTitle: '成長（上下2分割瞳孔）',
+        minLabel: '稚魚（1つの視界）',
+        maxLabel: '成魚（空中＋水中同時）',
+        defaultVal: 85,
+        getStageText: (v) => v < 30 ? '稚魚（標準視界）' : '成魚（上半分：空中 / 下半分：水中）',
+        title: 'ヨツメウオ（水面の上下同時視界）',
+        desc: '瞳孔が上下2つに分かれており、水面から目を半分出して泳ぎながら、上の瞳で空中の虫を、下の瞳で水中の天敵を同時に見ます。'
+      },
+      flounder: {
+        cat: 'fish',
+        name: 'ヒラメ',
+        icon: '🐠',
+        sliderTitle: '変態（目の移動スライダー）',
+        minLabel: '稚魚（左右に目）',
+        maxLabel: '成魚（片側に目が集合）',
+        defaultVal: 80,
+        getStageText: (v) => v < 25 ? '稚魚（左右独立した二重視界）' : v < 75 ? '変態中（片方の目が頭を移動中）' : '成魚（両目が揃い真上を監視）',
+        title: 'ヒラメ（成長で片側に目が移動する視界）',
+        desc: '稚魚は普通の魚と同じく左右に目がありますが、成長すると片方の目が頭を乗り越えて反対側へ移動し、海底から真上を見る視界に変わります。'
+      },
+      anglerfish: {
+        cat: 'fish',
+        name: 'アンコウ',
+        icon: '🏮',
+        sliderTitle: '生息水深（浅海 → 深海）',
+        minLabel: '浅海（稚魚期）',
+        maxLabel: '水深1000m（発光ルアー）',
+        defaultVal: 85,
+        getStageText: (v) => v < 30 ? '浅海（青い光が届く海）' : '深海（暗闇＋青白い発光器のみ）',
+        title: 'チョウチンアンコウ（深海の暗闇＋発光ルアー）',
+        desc: '太陽光の届かない深海で、頭から伸びる発光器の青白い光に照らされた狭い範囲だけを捉えます。（画面タッチで光の位置を動かせます）'
+      },
+      dragonfly: {
+        cat: 'arthropod',
+        name: 'トンボ',
+        icon: '🪰',
+        sliderTitle: '羽化スライダー',
+        minLabel: 'ヤゴ（水中幼虫）',
+        maxLabel: '成虫（巨大ハニカム複眼）',
+        defaultVal: 85,
+        getStageText: (v) => v < 40 ? 'ヤゴ（水中の小さな複眼）' : '成虫（約2万個の個眼・広視野）',
+        title: 'トンボ（ヤゴ → 成虫の複眼）',
+        desc: '水中で暮らすヤゴから羽化して成虫になると、頭全体を占める巨大な複眼になり、モザイク状ながら360度近い圧倒的な動体視力を得ます。'
+      },
+      mantis: {
+        cat: 'arthropod',
+        name: 'シャコ',
+        icon: '🦐',
+        sliderTitle: '成長（16原色・偏光視覚）',
+        minLabel: '幼生（単色プランクトン）',
+        maxLabel: '成体（16原色フルスペック）',
+        defaultVal: 85,
+        getStageText: (v) => v < 30 ? '幼生（ほぼモノクロ視界）' : `成体（16原色＆偏光視覚 ${v}%）`,
+        title: 'モンハナシャコ（16原色・偏光視界）',
+        desc: '人間の3原色を遥かに超える12〜16種類の光受容体と偏光視覚を持ち、日常の風景が鮮烈なネオンカラーに分解されて見えます。'
+      }
+    };
+
+    async function startCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 640 },
+            height: { ideal: 480 }
+          },
+          audio: false
         });
+        video.srcObject = stream;
+        await video.play();
 
-        growthSlider.addEventListener('input', (e) => {
-            sliderVal = Number(e.target.value);
-            sliderStage.textContent = animalsData[currentAnimal].getStageText(sliderVal);
-        });
+        useSample = false;
+        cameraOverlay.classList.add('hidden');
+        statusBadge.textContent = facingMode === 'environment' ? '📷 背面カメラ' : '📷 前面カメラ';
+        modeToggleBtn.textContent = '🖼️ サンプル';
+      } catch (err) {
+        console.error('カメラエラー:', err);
+        overlayMessage.textContent = 'カメラを起動できませんでした。HTTPS環境で開いてカメラを許可してください。';
+        statusBadge.textContent = '⚠️ カメラ未接続';
+      }
+    }
 
-        startCamBtn.addEventListener('click', startCamera);
+    function drawSampleScene(w, h, t) {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
+      skyGrad.addColorStop(0, '#38bdf8');
+      skyGrad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, h * 0.65);
 
-        useSampleBtn.addEventListener('click', () => {
-            useSample = true;
-            cameraOverlay.classList.add('hidden');
-            statusBadge.textContent = '🖼️ サンプル表示';
-            modeToggleBtn.textContent = '📷 カメラ';
-        });
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(0, h * 0.65, w, h * 0.35);
 
-        switchCamBtn.addEventListener('click', () => {
-            facingMode = facingMode === 'environment' ? 'user' : 'environment';
-            if (!useSample) {
-                startCamera();
-            }
-        });
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(w * 0.8, h * 0.2, 30, 0, Math.PI * 2);
+      ctx.fill();
 
-        modeToggleBtn.addEventListener('click', () => {
-            if (useSample) {
-                startCamera();
-            } else {
-                useSample = true;
-                cameraOverlay.classList.add('hidden');
-                statusBadge.textContent = '🖼️ サンプル表示';
-                modeToggleBtn.textContent = '📷 カメラ';
-            }
-        });
+      const ballX = w * 0.5 + Math.sin(t * 2.5) * (w * 0.28);
+      const ballY = h * 0.65 - Math.abs(Math.cos(t * 3.5)) * 45;
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(ballX, ballY, 26, 0, Math.PI * 2);
+      ctx.fill();
 
-        fullscreenBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            document.body.classList.add('fullscreen-mode');
-        });
+      const faceX = w * 0.28;
+      const faceY = h * 0.55;
+      ctx.fillStyle = '#fed7aa';
+      ctx.beginPath();
+      ctx.arc(faceX, faceY, 36, 0, Math.PI * 2);
+      ctx.fill();
 
-        viewerContainer.addEventListener('click', () => {
-            if (document.body.classList.contains('fullscreen-mode')) {
-                document.body.classList.remove('fullscreen-mode');
-            }
-        });
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath();
+      ctx.arc(faceX - 12, faceY - 6, 4, 0, Math.PI * 2);
+      ctx.arc(faceX + 12, faceY - 6, 4, 0, Math.PI * 2);
+      ctx.fill();
 
-        function updateLightPos(clientX, clientY) {
-            const rect = canvas.getBoundingClientRect();
-            lightX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-            lightY = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(faceX, faceY + 6, 11, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+    }
+
+    function applyFastBlur(w, h, factor) {
+      if (factor <= 1) return;
+      const sw = Math.max(8, Math.floor(w / factor));
+      const sh = Math.max(6, Math.floor(h / factor));
+      offCanvas.width = sw;
+      offCanvas.height = sh;
+      offCtx.imageSmoothingEnabled = true;
+      offCtx.drawImage(canvas, 0, 0, sw, sh);
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(offCanvas, 0, 0, w, h);
+    }
+
+    function render() {
+      animTime += 0.02;
+
+      const isLandscape = window.innerWidth > window.innerHeight;
+      const w = canvas.width = isLandscape ? 480 : 360;
+      const h = canvas.height = isLandscape ? 320 : 480;
+
+      ctx.save();
+
+      if (!useSample && video.readyState >= 2 && video.videoWidth > 0) {
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        const scale = Math.max(w / vw, h / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        const dx = (w - dw) / 2;
+        const dy = (h - dh) / 2;
+
+        if (facingMode === 'user') {
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(video, dx, dy, dw, dh);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+      } else {
+        drawSampleScene(w, h, animTime);
+      }
+
+      const v = sliderVal / 100;
+
+      switch (currentAnimal) {
+        case 'human': filterHuman(w, h, v); break;
+        case 'cat': filterCat(w, h, v); break;
+        case 'bat': filterBat(w, h, v); break;
+        case 'hawk': filterHawk(w, h, v); break;
+        case 'snake': filterSnake(w, h, v); break;
+        case 'frog': filterFrog(w, h, v); break;
+        case 'foureyes': filterFourEyes(w, h, v); break;
+        case 'flounder': filterFlounder(w, h, v); break;
+        case 'anglerfish': filterAnglerfish(w, h, v); break;
+        case 'dragonfly': filterDragonfly(w, h, v); break;
+        case 'mantis': filterMantis(w, h, v); break;
+      }
+
+      if (currentAnimal !== 'frog') {
+        prevCanvas.width = w;
+        prevCanvas.height = h;
+        prevCtx.drawImage(canvas, 0, 0, w, h);
+      }
+
+      ctx.restore();
+      requestAnimationFrame(render);
+    }
+
+    function filterHuman(w, h, v) {
+      if (v >= 0.98) return;
+      const babyFactor = 1 - v;
+      applyFastBlur(w, h, 1 + babyFactor * 16);
+
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      const sat = 1 - babyFactor * 0.85;
+      const contrast = 1 - babyFactor * 0.35;
+      const lift = babyFactor * 50;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const avg = (d[i] + d[i + 1] + d[i + 2]) / 3;
+        d[i] = (d[i] * sat + avg * (1 - sat)) * contrast + lift;
+        d[i + 1] = (d[i + 1] * sat + avg * (1 - sat)) * contrast + lift;
+        d[i + 2] = (d[i + 2] * sat + avg * (1 - sat)) * contrast + lift;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function filterCat(w, h, v) {
+      const blurAmt = 10 * (1 - v) + 2;
+      applyFastBlur(w, h, blurAmt);
+
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      const bright = 0.9 + v * 0.35;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i];
+        const g = d[i + 1];
+        const b = d[i + 2];
+        const nr = (r * 0.3 + g * 0.7) * bright;
+        const ng = (r * 0.25 + g * 0.7 + b * 0.05) * bright;
+        const nb = b * (1 + v * 0.3) * bright;
+
+        d[i] = Math.min(255, nr);
+        d[i + 1] = Math.min(255, ng);
+        d[i + 2] = Math.min(255, nb);
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function filterBat(w, h, v) {
+      if (v < 0.2) {
+        applyFastBlur(w, h, 8);
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.75 - v})`;
+        ctx.fillRect(0, 0, w, h);
+        return;
+      }
+
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      const out = ctx.createImageData(w, h);
+      const od = out.data;
+
+      const threshold = 45 - v * 30;
+      const pulse = (Math.sin(animTime * 4) + 1) * 0.5;
+
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = (y * w + x) * 4;
+          const idxR = (y * w + (x + 1)) * 4;
+          const idxD = ((y + 1) * w + x) * 4;
+
+          const lum = (d[idx] + d[idx + 1] + d[idx + 2]) / 3;
+          const lumR = (d[idxR] + d[idxR + 1] + d[idxR + 2]) / 3;
+          const lumD = (d[idxD] + d[idxD + 1] + d[idxD + 2]) / 3;
+
+          const edge = Math.abs(lum - lumR) + Math.abs(lum - lumD);
+
+          if (edge > threshold) {
+            const intensity = Math.min(255, edge * (2 + v * 3));
+            od[idx] = 0;
+            od[idx + 1] = intensity * (0.7 + pulse * 0.3);
+            od[idx + 2] = intensity;
+            od[idx + 3] = 255;
+          } else {
+            od[idx] = d[idx] * (0.15 * (1 - v));
+            od[idx + 1] = d[idx + 1] * (0.15 * (1 - v));
+            od[idx + 2] = d[idx + 2] * (0.2 * (1 - v));
+            od[idx + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(out, 0, 0);
+    }
+
+    function filterHawk(w, h, v) {
+      if (v < 0.3) {
+        applyFastBlur(w, h, (0.3 - v) * 35 + 1);
+        return;
+      }
+      const uv = (v - 0.3) / 0.7;
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i];
+        const g = d[i + 1];
+        const b = d[i + 2];
+
+        const cr = (r - 128) * (1 + uv * 0.35) + 128;
+        const cg = (g - 128) * (1 + uv * 0.35) + 128;
+        const cb = (b - 128) * (1 + uv * 0.35) + 128;
+
+        const uvBoost = Math.max(0, b - g * 0.7) * uv * 1.3;
+
+        d[i] = Math.min(255, Math.max(0, cr + uvBoost * 0.9));
+        d[i + 1] = Math.min(255, Math.max(0, cg));
+        d[i + 2] = Math.min(255, Math.max(0, cb + uvBoost * 1.2));
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function filterSnake(w, h, v) {
+      if (v < 0.1) return;
+      applyFastBlur(w, h, 1 + v * 2.5);
+
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i];
+        const g = d[i + 1];
+        const b = d[i + 2];
+
+        const heat = Math.min(1, (r * 0.55 + g * 0.3 + b * 0.15) / 235);
+        let tr = 0, tg = 0, tb = 0;
+
+        if (heat < 0.25) {
+          tr = 10; tg = 0; tb = 80 + heat * 600;
+        } else if (heat < 0.5) {
+          tr = (heat - 0.25) * 600; tg = 20; tb = 220 - (heat - 0.25) * 400;
+        } else if (heat < 0.75) {
+          tr = 230; tg = (heat - 0.5) * 900; tb = 20;
+        } else {
+          tr = 255; tg = 240 + (heat - 0.75) * 60; tb = (heat - 0.75) * 1000;
         }
 
-        canvas.addEventListener('touchmove', (e) => {
-            if (currentAnimal === 'anglerfish' && e.touches.length > 0) {
-                updateLightPos(e.touches[0].clientX, e.touches[0].clientY);
-            }
-        }, { passive: true });
+        d[i] = r * (1 - v) + tr * v;
+        d[i + 1] = g * (1 - v) + tg * v;
+        d[i + 2] = b * (1 - v) + tb * v;
+      }
+      ctx.putImageData(img, 0, 0);
+    }
 
-        canvas.addEventListener('mousemove', (e) => {
-            if (currentAnimal === 'anglerfish') {
-                updateLightPos(e.clientX, e.clientY);
-            }
-        });
+    function filterFrog(w, h, v) {
+      const currImg = ctx.getImageData(0, 0, w, h);
 
-        selectAnimal('human');
-        render();
-    </script>
+      if (v < 0.35) {
+        applyFastBlur(w, h, (0.35 - v) * 20 + 2);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+        ctx.fillRect(0, 0, w, h);
+        prevCanvas.width = w;
+        prevCanvas.height = h;
+        prevCtx.putImageData(currImg, 0, 0);
+        return;
+      }
+
+      if (prevCanvas.width !== w || prevCanvas.height !== h) {
+        prevCanvas.width = w;
+        prevCanvas.height = h;
+        prevCtx.putImageData(currImg, 0, 0);
+      }
+
+      const prevImg = prevCtx.getImageData(0, 0, w, h);
+      const cd = currImg.data;
+      const pd = prevImg.data;
+      const activeRatio = (v - 0.35) / 0.65;
+
+      for (let i = 0; i < cd.length; i += 4) {
+        const diff = Math.abs(cd[i] - pd[i]) + Math.abs(cd[i + 1] - pd[i + 1]) + Math.abs(cd[i + 2] - pd[i + 2]);
+        const motion = Math.min(1, diff / 65);
+
+        const vis = (1 - activeRatio * 0.88) + motion * activeRatio * 1.4;
+        cd[i] = Math.min(255, cd[i] * vis);
+        cd[i + 1] = Math.min(255, cd[i + 1] * vis + motion * 40 * activeRatio);
+        cd[i + 2] = Math.min(255, cd[i + 2] * vis);
+      }
+
+      ctx.putImageData(currImg, 0, 0);
+      prevCtx.putImageData(currImg, 0, 0);
+    }
+
+    function filterFourEyes(w, h, v) {
+      if (v < 0.15) return;
+
+      const splitY = h * 0.5;
+      const waterH = h - splitY;
+
+      offCanvas.width = w;
+      offCanvas.height = waterH;
+      offCtx.drawImage(canvas, 0, splitY, w, waterH, 0, 0, w, waterH);
+
+      const img = offCtx.getImageData(0, 0, w, waterH);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        d[i] = d[i] * (1 - v * 0.55);
+        d[i + 1] = Math.min(255, d[i + 1] * (1 + v * 0.15) + v * 20);
+        d[i + 2] = Math.min(255, d[i + 2] * (1 + v * 0.35) + v * 45);
+      }
+      offCtx.putImageData(img, 0, 0);
+      ctx.drawImage(offCanvas, 0, splitY);
+
+      ctx.fillStyle = `rgba(15, 23, 42, ${v * 0.85})`;
+      ctx.fillRect(0, splitY - 3 * v, w, 6 * v);
+    }
+
+    function filterFlounder(w, h, v) {
+      offCanvas.width = w;
+      offCanvas.height = h;
+      offCtx.drawImage(canvas, 0, 0, w, h);
+
+      const shift = (1 - v) * (w * 0.22);
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalAlpha = 0.65;
+      ctx.drawImage(offCanvas, -shift, 0, w, h);
+      ctx.drawImage(offCanvas, shift, 0, w, h);
+      ctx.globalAlpha = 1.0;
+
+      if (v > 0.7) {
+        const adult = (v - 0.7) / 0.3;
+        ctx.fillStyle = `rgba(217, 185, 130, ${adult * 0.15})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+
+    function filterAnglerfish(w, h, v) {
+      const cx = w * lightX;
+      const cy = h * lightY;
+      const maxR = Math.max(w, h) * (1.1 - v * 0.75);
+      const minR = maxR * 0.22;
+
+      ctx.fillStyle = `rgba(2, 12, 32, ${0.35 + v * 0.62})`;
+      ctx.fillRect(0, 0, w, h);
+
+      const grad = ctx.createRadialGradient(cx, cy, minR, cx, cy, maxR);
+      grad.addColorStop(0, `rgba(125, 211, 252, ${v * 0.35})`);
+      grad.addColorStop(0.5, `rgba(14, 165, 233, ${v * 0.12})`);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function filterDragonfly(w, h, v) {
+      const cols = Math.floor(16 + v * 28);
+      const rows = Math.floor(12 + v * 21);
+
+      offCanvas.width = cols;
+      offCanvas.height = rows;
+      offCtx.drawImage(canvas, 0, 0, cols, rows);
+      const imgData = offCtx.getImageData(0, 0, cols, rows).data;
+
+      ctx.fillStyle = '#05080f';
+      ctx.fillRect(0, 0, w, h);
+
+      const cellW = w / cols;
+      const cellH = h / rows;
+      const radius = Math.min(cellW, cellH) * 0.48;
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const idx = (y * cols + x) * 4;
+          const r = imgData[idx];
+          const g = imgData[idx + 1];
+          const b = imgData[idx + 2];
+
+          const offsetX = (y % 2 === 1) ? cellW * 0.5 : 0;
+          const cx = x * cellW + cellW * 0.5 + offsetX;
+          const cy = y * cellH + cellH * 0.5;
+
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function filterMantis(w, h, v) {
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+
+      if (v < 0.25) {
+        const mono = (0.25 - v) / 0.25;
+        for (let i = 0; i < d.length; i += 4) {
+          const avg = (d[i] + d[i + 1] + d[i + 2]) / 3;
+          d[i] = d[i] * (1 - mono) + avg * mono;
+          d[i + 1] = d[i + 1] * (1 - mono) + avg * mono;
+          d[i + 2] = d[i + 2] * (1 - mono) + avg * mono;
+        }
+        ctx.putImageData(img, 0, 0);
+        return;
+      }
+
+      const power = (v - 0.25) / 0.75;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i];
+        const g = d[i + 1];
+        const b = d[i + 2];
+
+        const lum = (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+        const phase = (lum * 6 + (r - b) / 128) * Math.PI;
+
+        const nr = (Math.sin(phase) * 0.5 + 0.5) * 255;
+        const ng = (Math.sin(phase + 2.09) * 0.5 + 0.5) * 255;
+        const nb = (Math.sin(phase + 4.18) * 0.5 + 0.5) * 255;
+
+        d[i] = r * (1 - power * 0.8) + nr * (power * 0.8);
+        d[i + 1] = g * (1 - power * 0.8) + ng * (power * 0.8);
+        d[i + 2] = b * (1 - power * 0.8) + nb * (power * 0.8);
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function selectAnimal(animalKey) {
+      currentAnimal = animalKey;
+      const data = animalsData[animalKey];
+
+      sliderVal = data.defaultVal;
+      growthSlider.value = sliderVal;
+      sliderTitle.textContent = data.sliderTitle;
+      sliderMinLabel.textContent = data.minLabel;
+      sliderMaxLabel.textContent = data.maxLabel;
+      sliderStage.textContent = data.getStageText(sliderVal);
+
+      infoTitle.textContent = data.title;
+      infoDesc.textContent = data.desc;
+
+      renderAnimalButtons();
+    }
+
+    function renderAnimalButtons() {
+      animalGrid.innerHTML = '';
+      const keys = Object.keys(animalsData).filter(k => animalsData[k].cat === currentCategory);
+
+      animalGrid.style.gridTemplateColumns = `repeat(${keys.length}, 1fr)`;
+
+      keys.forEach(key => {
+        const item = animalsData[key];
+        const btn = document.createElement('button');
+        btn.className = 'animal-btn' + (key === currentAnimal ? ' active' : '');
+        btn.innerHTML = `<span class="icon">${item.icon}</span><span>${item.name}</span>`;
+        btn.addEventListener('click', () => selectAnimal(key));
+        animalGrid.appendChild(btn);
+      });
+    }
+
+    categoryTabs.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        categoryTabs.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCategory = btn.dataset.cat;
+
+        const firstAnimalInCat = Object.keys(animalsData).find(k => animalsData[k].cat === currentCategory);
+        selectAnimal(firstAnimalInCat);
+      });
+    });
+
+    growthSlider.addEventListener('input', (e) => {
+      sliderVal = Number(e.target.value);
+      sliderStage.textContent = animalsData[currentAnimal].getStageText(sliderVal);
+    });
+
+    startCamBtn.addEventListener('click', startCamera);
+
+    useSampleBtn.addEventListener('click', () => {
+      useSample = true;
+      cameraOverlay.classList.add('hidden');
+      statusBadge.textContent = '🖼️ サンプル表示';
+      modeToggleBtn.textContent = '📷 カメラ';
+    });
+
+    switchCamBtn.addEventListener('click', () => {
+      facingMode = facingMode === 'environment' ? 'user' : 'environment';
+      if (!useSample) {
+        startCamera();
+      }
+    });
+
+    modeToggleBtn.addEventListener('click', () => {
+      if (useSample) {
+        startCamera();
+      } else {
+        useSample = true;
+        cameraOverlay.classList.add('hidden');
+        statusBadge.textContent = '🖼️ サンプル表示';
+        modeToggleBtn.textContent = '📷 カメラ';
+      }
+    });
+
+    fullscreenBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.body.classList.add('fullscreen-mode');
+    });
+
+    viewerContainer.addEventListener('click', () => {
+      if (document.body.classList.contains('fullscreen-mode')) {
+        document.body.classList.remove('fullscreen-mode');
+      }
+    });
+
+    function updateLightPos(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      lightX = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      lightY = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    }
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (currentAnimal === 'anglerfish' && e.touches.length > 0) {
+        updateLightPos(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (currentAnimal === 'anglerfish') {
+        updateLightPos(e.clientX, e.clientY);
+      }
+    });
+
+    selectAnimal('human');
+    render();
+  </script>
 </body>
-
 </html>
+
